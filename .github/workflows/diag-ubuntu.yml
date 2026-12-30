@@ -1,0 +1,7 @@
+name: Diag ubuntu
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello from ubuntu
