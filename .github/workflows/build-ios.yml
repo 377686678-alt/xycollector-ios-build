@@ -1,0 +1,51 @@
+name: Build XYCollector unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.swift'
+      - 'project.yml'
+      - 'Info.plist'
+      - 'Collector.entitlements'
+      - '.github/workflows/build-ios.yml'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen and ldid
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -project XYCollector.xcodeproj -scheme XYCollector \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO clean build | tee build.log
+
+      - name: Fakesign with collector entitlements and package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/XYCollector.app
+          ls -la "$APP"
+          ldid -SCollector.entitlements "$APP"
+          echo "---- embedded entitlements ----"
+          ldid -e "$APP" || true
+          rm -rf Payload XYCollector.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry XYCollector.ipa Payload
+          ls -l XYCollector.ipa
+          unzip -l XYCollector.ipa | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XYCollector-ipa
+          path: XYCollector.ipa
+          if-no-files-found: error

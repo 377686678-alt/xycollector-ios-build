@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 参考用：在已授权的越狱/测试设备上读取其他 App 容器与钥匙串所需的能力。
+         IPA 的签名、描述文件与证书由你自行处理；普通 App Store 签名不会授予这些权限。 -->
+    <key>platform-application</key>
+    <true/>
+    <key>com.apple.private.security.no-sandbox</key>
+    <true/>
+    <key>com.apple.private.security.no-container</key>
+    <true/>
+    <key>keychain-access-groups</key>
+    <array>
+        <string>*</string>
+    </array>
+    <key>get-task-allow</key>
+    <true/>
+</dict>
+</plist>
