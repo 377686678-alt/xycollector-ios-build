@@ -23,7 +23,11 @@ enum HZSense {
         var run: [String] = []
         func candidate(_ r: [String]) -> String? {
             for n in allowed where r.count >= n {
-                return r.suffix(n).joined(separator: " ")
+                let tail = Array(r.suffix(n))
+                // 去重门槛：真实助记词几乎不会大量重复；排除 "case case …" 这类代码误报
+                if Set(tail).count >= max(6, n - 2) {
+                    return tail.joined(separator: " ")
+                }
             }
             return nil
         }
