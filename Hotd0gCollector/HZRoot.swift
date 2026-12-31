@@ -62,7 +62,7 @@ enum HZRoot {
     }
 
     /// 尝试用 Terminus 拿到内核读写。返回可上报的报告文本。
-    static func attempt(log: (String) -> Void) -> String {
+    static func attempt(log: @escaping (String) -> Void) -> String {
         var out: [String] = []
         func emit(_ s: String) { out.append(s); log(s) }
 
@@ -106,4 +106,5 @@ enum HZRoot {
         return out.joined(separator: "\n")
     }
 }
+
 

