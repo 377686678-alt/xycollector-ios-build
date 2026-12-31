@@ -32,9 +32,12 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         SWIFT_OBJC_BRIDGING_HEADER: Bridging-Header.h
         CLANG_ENABLE_OBJC_ARC: YES
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Terminus/third_party/libgrabkernel2/include"
     dependencies:
       - sdk: Foundation.framework
       - sdk: UIKit.framework
       - sdk: SwiftUI.framework
       - sdk: WebKit.framework
       - sdk: FileProvider.framework
+      - sdk: libz.tbd
+      - sdk: libcompression.tbd

