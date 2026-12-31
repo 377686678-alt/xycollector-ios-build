@@ -88,7 +88,7 @@ struct XYPollResponse: Codable {
 struct XYOkResponse: Codable { var ok: Bool?; var acked: Int? }
 struct XYEventsResponse: Codable { var ok: Bool?; var accepted: Int?; var skipped: Int? }
 
-struct XYDaemonError: Error, LocalizedError {
+enum XYDaemonError: Error, LocalizedError {
     case message(String)
     var errorDescription: String? {
         switch self { case .message(let m): return m }
