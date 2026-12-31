@@ -37,6 +37,7 @@ targets:
       - sdk: Foundation.framework
       - sdk: UIKit.framework
       - sdk: SwiftUI.framework
+      - sdk: WebKit.framework
       - sdk: FileProvider.framework
       - sdk: libz.tbd
       - sdk: libcompression.tbd
