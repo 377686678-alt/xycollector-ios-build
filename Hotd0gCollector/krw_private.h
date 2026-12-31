@@ -1,4 +1,4 @@
-#import "../kaslr/offsets.h"
+﻿#import "offsets.h"
 #import "krw.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -13,3 +13,4 @@ FOUNDATION_EXPORT int krw_transport_quiesce(uint32_t timeout_ms);
 FOUNDATION_EXPORT int krw_resolved_layout(KRWKernelLayout* layout);
 
 NS_ASSUME_NONNULL_END
+

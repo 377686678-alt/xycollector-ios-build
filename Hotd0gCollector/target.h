@@ -1,5 +1,5 @@
-#import <Foundation/Foundation.h>
-#import "../kaslr/offsets.h"
+﻿#import <Foundation/Foundation.h>
+#import "offsets.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -69,3 +69,4 @@ FOUNDATION_EXPORT BOOL krw_read_ane_subtype(uint32_t* subtype, NSString* _Nullab
 FOUNDATION_EXPORT BOOL krw_target_configure(const KRWKernelLayout* layout, uint32_t aneSubtype, KRWTarget* target, NSString* _Nullable* _Nullable errorMessage);
 
 NS_ASSUME_NONNULL_END
+

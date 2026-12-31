@@ -1,4 +1,4 @@
-#import "krw_internal.h"
+﻿#import "krw_internal.h"
 
 #import "grabkernel.h"
 #import "kaslr_slide.h"
@@ -270,3 +270,4 @@ static BOOL valid_slide_fields(const KRWKernelLayout* layout, uint64_t slide, ui
 }
 
 @end
+
