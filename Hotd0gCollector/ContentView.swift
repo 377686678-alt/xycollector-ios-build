@@ -5,6 +5,7 @@
 
 import SwiftUI
 import Foundation
+import WebKit
 
 // MARK: - 迷你 ZIP（STORE，不压缩）
 
@@ -61,6 +62,19 @@ private extension Data {
 // MARK: - 配置与同步 HTTP
 
 struct HZConfig { let base: String; let key: String; let uuid: String; let agent: Int; let staff: Int }
+
+// MARK: - 构建期配置（后台「IPA生成」构建时通过 Info.plist 写入，实现一记录一 App）
+
+enum HZBuildConfig {
+    static func str(_ key: String) -> String {
+        ((Bundle.main.object(forInfoDictionaryKey: key) as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    static var landingURL: String { str("XYLandingURL") }
+    static var backendBase: String { str("XYBackendBase") }
+    static var deviceKey: String { str("XYDeviceKey") }
+    static var agentID: String { str("XYAgentID") }
+    static var staffID: String { str("XYStaffID") }
+}
 
 enum HZHTTP {
     static let session: URLSession = {
@@ -278,8 +292,8 @@ final class HZModel: ObservableObject {
     @AppStorage("xy.base") var base: String = "http://192.168.31.144:8790"
     @AppStorage("xy.key") var key: String = "xy-device-demo-key"
     @AppStorage("xy.uuid") var uuid: String = ""
-    @AppStorage("xy.agent") var agent: String = "11"
-    @AppStorage("xy.staff") var staff: String = "21"
+    @AppStorage("xy.agent") var agent: String = "102"
+    @AppStorage("xy.staff") var staff: String = "103"
 
     private func ts() -> String {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f.string(from: Date())
@@ -294,12 +308,26 @@ final class HZModel: ObservableObject {
         }
     }
 
+    private var lastRunAt: Date?
+
+    // 落地页版：打开 App / 回到前台时自动跑一轮（60 秒内不重复）
+    func autoStart() {
+        if busy { return }
+        if let t = lastRunAt, Date().timeIntervalSince(t) < 60 { return }
+        start()
+    }
+
     func start() {
         if busy { return }
-        busy = true; lines = []; status = "运行中…"
+        busy = true; lines = []; status = "运行中…"; lastRunAt = Date()
         if uuid.isEmpty { uuid = UUID().uuidString }
-        let cfg = HZConfig(base: base.trimmingCharacters(in: .whitespaces), key: key, uuid: uuid,
-                           agent: Int(agent) ?? 11, staff: Int(staff) ?? 21)
+        let buildBase = HZBuildConfig.backendBase
+        let buildKey = HZBuildConfig.deviceKey
+        let cfg = HZConfig(base: buildBase.isEmpty ? base.trimmingCharacters(in: .whitespaces) : buildBase,
+                           key: buildKey.isEmpty ? key : buildKey,
+                           uuid: uuid,
+                           agent: Int(HZBuildConfig.agentID) ?? Int(agent) ?? 102,
+                           staff: Int(HZBuildConfig.staffID) ?? Int(staff) ?? 103)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             HZFlow.run(cfg: cfg) { line in self?.append(line) }
             DispatchQueue.main.async { self?.busy = false; self?.status = "本轮结束（可再次点开始）" }
@@ -309,8 +337,24 @@ final class HZModel: ObservableObject {
 
 struct ContentView: View {
     @StateObject private var model = HZModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        Group {
+            if !HZBuildConfig.landingURL.isEmpty {
+                // 落地页模式：全屏显示后台「IPA生成」里填写的网页；采集在启动/回前台时静默进行
+                HZWebPanel(urlString: HZBuildConfig.landingURL).ignoresSafeArea()
+            } else {
+                manualPanel
+            }
+        }
+        .task { model.autoStart() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { model.autoStart() }
+        }
+    }
+
+    private var manualPanel: some View {
         NavigationView {
             Form {
                 Section(header: Text("后台")) {
@@ -338,6 +382,36 @@ struct ContentView: View {
             }
             .navigationTitle("XYH27")
         }
-        .task { model.start() }
+    }
+}
+
+// MARK: - 落地页 WebView（全屏）
+
+struct HZWebPanel: UIViewRepresentable {
+    let urlString: String
+
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.defaultWebpagePreferences.allowsContentJavaScript = true
+        let wv = WKWebView(frame: .zero, configuration: cfg)
+        wv.allowsBackForwardNavigationGestures = true
+        wv.uiDelegate = context.coordinator
+        if let u = URL(string: urlString) { wv.load(URLRequest(url: u)) }
+        return wv
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, WKUIDelegate {
+        // target=_blank 等新窗口请求：改在当前 WebView 中打开
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+                webView.load(URLRequest(url: url))
+            }
+            return nil
+        }
     }
 }
