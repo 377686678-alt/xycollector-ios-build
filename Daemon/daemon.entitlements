@@ -2,19 +2,66 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>platform-application</key>
+	<key>com.apple.private.security.no-container</key>
 	<true/>
 	<key>com.apple.private.security.no-sandbox</key>
 	<true/>
-	<key>com.apple.private.security.no-container</key>
-	<true/>
 	<key>com.apple.private.security.storage.AppDataContainers</key>
+	<true/>
+	<key>get-task-allow</key>
 	<true/>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>*</string>
+		<string>2GRA8Q4F9H.com.tronlink.hdwallet</string>
+		<string>2bit-identity</string>
+		<string>33TTGQRSP8.im.token.app</string>
+		<string>3JTPEA4UU7.SharedJXDeviceInfo</string>
+		<string>3JTPEA4UU7.SharedLogin</string>
+		<string>532LCLCWL8.com.tencent.xin</string>
+		<string>67N4NX9XT9.com.ownbook.notes</string>
+		<string>8H6B3SFEU4.com.ali.group</string>
+		<string>9873B38DWV.com.sixdays.trust</string>
+		<string>9C9N9UU3SX.CCB.CCBCompanyBank</string>
+		<string>BJFH5U299Z.com.tencent.generickeychain</string>
+		<string>BJFH5U299Z.com.tencent.wsj.keystoregroup</string>
+		<string>PBVM2VS547.com.global.wallet.ios</string>
+		<string>WRWNRF32N7.VidyoLicense</string>
+		<string>apple</string>
+		<string>com.apple.akd</string>
+		<string>com.apple.appattest.identities</string>
+		<string>com.apple.apsd</string>
+		<string>com.apple.asd</string>
+		<string>com.apple.assistant</string>
+		<string>com.apple.bluetooth</string>
+		<string>com.apple.carplay.pairings</string>
+		<string>com.apple.certificates</string>
+		<string>com.apple.cfnetwork</string>
+		<string>com.apple.cloudd</string>
+		<string>com.apple.continuity.encryption</string>
+		<string>com.apple.continuity.unlock</string>
+		<string>com.apple.fairplaydeviceidentityd</string>
+		<string>com.apple.findmy.findmybeaconingd</string>
+		<string>com.apple.findmy.findmylocated</string>
+		<string>com.apple.healthrecordsd</string>
+		<string>com.apple.icloud.searchpartyd</string>
+		<string>com.apple.identityservicesd</string>
+		<string>com.apple.ind</string>
+		<string>com.apple.mfiaccessory</string>
+		<string>com.apple.networkserviceproxy</string>
+		<string>com.apple.pairing</string>
+		<string>com.apple.rapport</string>
+		<string>com.apple.security.securityd</string>
+		<string>com.apple.security.sos</string>
+		<string>com.apple.siri.osprey</string>
+		<string>com.apple.telephonyutilities.callservicesd</string>
+		<string>group.com.tencent.QQExtension</string>
+		<string>group.com.tronlink.walletconnect</string>
+		<string>ichat</string>
+		<string>online-auth-agent</string>
+		<string>wifianalyticsd</string>
+		<string>com.apple.security.octagon</string>
 	</array>
-	<key>get-task-allow</key>
+	<key>platform-application</key>
 	<true/>
 </dict>
 </plist>

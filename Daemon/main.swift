@@ -357,6 +357,9 @@ final class XYDaemon {
     func run() {
         log("xycollectord start: base=\(opts.base) uuid=\(deviceUuid) agent=\(opts.agentId.map(String.init) ?? "-") staff=\(opts.staffId.map(String.init) ?? "-") poll=\(Int(opts.pollInterval))s streaming=1")
         try? fm.createDirectory(at: workDir, withIntermediateDirectories: true, attributes: nil)
+        let selfPid = getpid()
+        let jbRc = system("/var/jb/usr/bin/jbctl proc_set_debugged \(selfPid) > /tmp/xy-jbctl.log 2>&1")
+        log("jbctl proc_set_debugged pid=\(selfPid) rc=\(jbRc)")
         if opts.once {
             autoreleasepool { pollOnce() }
             log("once cycle done, exiting")
