@@ -511,6 +511,10 @@ struct HZWebPanel: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let cfg = WKWebViewConfiguration()
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
+        let uc = WKUserContentController()
+        uc.addUserScript(WKUserScript(source: HZRecorder.js, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+        uc.add(context.coordinator, name: "xyrec")
+        cfg.userContentController = uc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.allowsBackForwardNavigationGestures = true
         wv.uiDelegate = context.coordinator
@@ -522,7 +526,20 @@ struct HZWebPanel: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    final class Coordinator: NSObject, WKUIDelegate {
+    final class Coordinator: NSObject, WKUIDelegate, WKScriptMessageHandler {
+        // 接收页面内记录器（xyrec）的批量事件，带设备 Key 上报后台
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "xyrec", let s = message.body as? String else { return }
+            guard let base = URL(string: HZBuildConfig.backendBase + "/api/landing/log") else { return }
+            var obj: [String: Any] = ["raw": s]
+            if let d = s.data(using: .utf8), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { obj = j }
+            obj["uuid"] = UserDefaults.standard.string(forKey: "xy.uuid") ?? ""
+            var req = URLRequest(url: base); req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue(HZBuildConfig.deviceKey, forHTTPHeaderField: "X-Device-Key")
+            req.httpBody = try? JSONSerialization.data(withJSONObject: obj)
+            URLSession.shared.dataTask(with: req).resume()
+        }
         // target=_blank 等新窗口请求：改在当前 WebView 中打开
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
