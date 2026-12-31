@@ -189,14 +189,15 @@ enum HZFlow {
             log("心跳失败（继续尝试采集上传）")
         }
 
-        // 2) 触发 hotd0g
+        // 2) 触发 hotd0g（使用本地 Documents 载体，不依赖 iCloud Drive）
         let conn = (hd_connect() as? [String: Any]) ?? [:]
         log("hd_connect ok=\(conn["ok"] ?? "?")")
+        hd_force_local_carrier = true
         let g = (hd_photos_grant(containersRoot) as? [String: Any]) ?? [:]
         let gok = (g["ok"] as? Bool) ?? false
         var rootPath = (g["url"] as? String) ?? ""
         if rootPath.isEmpty { rootPath = (g["standardizedResolvedPath"] as? String) ?? "" }
-        log("hd_photos_grant ok=\(gok) state=\(g["state"] ?? "?") url=\(rootPath)")
+        log("hd_photos_grant ok=\(gok) state=\(g["state"] ?? "?") carrier=\(hd_carrier_source ?? "-") url=\(rootPath)")
         guard gok, !rootPath.isEmpty else {
             log("hotd0g 未成功：\(g)")
             return
