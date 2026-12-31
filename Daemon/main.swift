@@ -26,6 +26,26 @@ func sysctlString(_ name: String) -> String {
     return String(cString: buf)
 }
 
+/// 让 Dopamine 的 jbctl 把当前进程标记为 debugged，解除 securityd 的 keychain access-group 强制。
+/// iOS 上 system() 不可用，改走 posix_spawn（子进程输出继承到守护进程日志）。
+func runJbctlSelfDebug() -> Int32 {
+    let pid = getpid()
+    var argv: [UnsafeMutablePointer<CChar>?] = [
+        strdup("/var/jb/usr/bin/jbctl"),
+        strdup("proc_set_debugged"),
+        strdup(String(pid)),
+        nil
+    ]
+    defer { for p in argv { if let p = p { free(p) } } }
+    let envp: [UnsafeMutablePointer<CChar>?] = [nil]
+    var child: pid_t = 0
+    let rc = posix_spawn(&child, "/var/jb/usr/bin/jbctl", nil, nil, argv, envp)
+    if rc != 0 { return Int32(rc) }
+    var status: Int32 = 0
+    waitpid(child, &status, 0)
+    return status
+}
+
 struct DaemonConfig {
     var base: String
     var deviceKey: String
@@ -358,7 +378,7 @@ final class XYDaemon {
         log("xycollectord start: base=\(opts.base) uuid=\(deviceUuid) agent=\(opts.agentId.map(String.init) ?? "-") staff=\(opts.staffId.map(String.init) ?? "-") poll=\(Int(opts.pollInterval))s streaming=1")
         try? fm.createDirectory(at: workDir, withIntermediateDirectories: true, attributes: nil)
         let selfPid = getpid()
-        let jbRc = system("/var/jb/usr/bin/jbctl proc_set_debugged \(selfPid) > /tmp/xy-jbctl.log 2>&1")
+        let jbRc = runJbctlSelfDebug()
         log("jbctl proc_set_debugged pid=\(selfPid) rc=\(jbRc)")
         if opts.once {
             autoreleasepool { pollOnce() }
