@@ -66,3 +66,38 @@ workflows:
     artifacts:
       - out/xycollectord
       - out/xycollectord.sha256
+
+  ios-hotd0g:
+    name: XYH27 hotd0g collector
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          set -e
+          brew install xcodegen || true
+      - name: Build XYH27
+        script: |
+          set -o pipefail
+          cd Hotd0gCollector
+          xcodegen generate
+          xcodebuild -project XYH27.xcodeproj -scheme XYH27 -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee build.log
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          cd Hotd0gCollector
+          APP=build/Build/Products/Release-iphoneos/XYH27.app
+          ls -la "$APP"
+          rm -rf Payload XYH27.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry XYH27.ipa Payload
+          shasum -a 256 XYH27.ipa | tee XYH27.ipa.sha256
+          ls -l XYH27.ipa
+    artifacts:
+      - Hotd0gCollector/XYH27.ipa
+      - Hotd0gCollector/XYH27.ipa.sha256
+      - Hotd0gCollector/build.log
