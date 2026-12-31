@@ -1,38 +1,30 @@
 workflows:
-  ios-unsigned:
-    name: XYCollector unsigned IPA
+  ios-daemon:
+    name: xycollectord root daemon
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 30
     environment:
       xcode: latest
     scripts:
-      - name: Install XcodeGen and ldid
+      - name: Install ldid
         script: |
           set -e
-          brew install xcodegen ldid
-      - name: Build unsigned app
-        script: |
-          set -o pipefail
-          xcodegen generate
-          xcodebuild -project XYCollector.xcodeproj -scheme XYCollector \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO clean build | tee build.log
-      - name: Fakesign and package IPA
+          brew install ldid || true
+      - name: Build xycollectord
         script: |
           set -euo pipefail
-          APP=build/Build/Products/Release-iphoneos/XYCollector.app
-          ls -la "$APP"
-          ldid -SCollector.entitlements "$APP"
-          echo "---- embedded entitlements ----"
-          ldid -e "$APP" || true
-          rm -rf Payload XYCollector.ipa
-          mkdir -p Payload
-          cp -R "$APP" Payload/
-          zip -qry XYCollector.ipa Payload
-          shasum -a 256 XYCollector.ipa | tee XYCollector.ipa.sha256
-          ls -l XYCollector.ipa
-          unzip -l XYCollector.ipa | head -20
+          mkdir -p out
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "SDK=$SDK"
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios15.0 -sdk "$SDK" -swift-version 5 -O \
+            -framework Foundation -framework Security -lsqlite3 \
+            -o out/xycollectord Daemon/main.swift
+          ldid -SDaemon/daemon.entitlements out/xycollectord
+          echo "---- entitlements ----"
+          ldid -e out/xycollectord | head -30
+          file out/xycollectord
+          ls -l out/xycollectord
+          shasum -a 256 out/xycollectord | tee out/xycollectord.sha256
     artifacts:
-      - XYCollector.ipa
-      - XYCollector.ipa.sha256
-      - build.log
+      - out/xycollectord
+      - out/xycollectord.sha256
