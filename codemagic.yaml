@@ -127,6 +127,17 @@ workflows:
           set_s XYDeviceKey "${DEVICE_KEY:-}"
           set_s XYAgentID "${AGENT_ID:-}"
           set_s XYStaffID "${STAFF_ID:-}"
+          if [ -n "${ICON_URL:-}" ]; then
+            echo "Downloading custom icon: $ICON_URL"
+            mkdir -p Assets.xcassets/AppIcon.appiconset
+            curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/icon_src "$ICON_URL"
+            # flatten alpha + resize to 1024x1024, then encode as PNG for the asset catalog
+            sips -s format jpeg -z 1024 1024 /tmp/icon_src --out /tmp/icon_flat.jpg >/dev/null
+            sips -s format png /tmp/icon_flat.jpg --out Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png >/dev/null
+            ls -l Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+          else
+            echo "No ICON_URL; using default icon"
+          fi
           echo "APP_NAME=$APP_NAME LANDING_URL=$LANDING_URL BACKEND_BASE=$BACKEND_BASE BUNDLE_ID=${BUNDLE_ID:-}"
       - name: Build XYH27 landing app
         script: |
