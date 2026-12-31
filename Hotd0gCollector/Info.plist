@@ -39,8 +39,6 @@
 		<key>NSAllowsArbitraryLoadsInWebContent</key>
 		<true/>
 	</dict>
-	<key>XYLandingURL</key>
-	<string></string>
 	<key>XYBackendBase</key>
 	<string></string>
 	<key>XYDeviceKey</key>

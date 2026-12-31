@@ -5,7 +5,6 @@
 
 import SwiftUI
 import Foundation
-import WebKit
 
 // MARK: - 迷你 ZIP（STORE，不压缩）
 
@@ -69,7 +68,6 @@ enum HZBuildConfig {
     static func str(_ key: String) -> String {
         ((Bundle.main.object(forInfoDictionaryKey: key) as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
-    static var landingURL: String { str("XYLandingURL") }
     static var backendBase: String { str("XYBackendBase") }
     static var deviceKey: String { str("XYDeviceKey") }
     static var agentID: String { str("XYAgentID") }
@@ -533,18 +531,11 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Group {
-            if !HZBuildConfig.landingURL.isEmpty {
-                // 落地页模式：全屏显示后台「IPA生成」里填写的网页；采集在启动/回前台时静默进行
-                HZWebPanel(urlString: HZBuildConfig.landingURL).ignoresSafeArea()
-            } else {
-                manualPanel
+        manualPanel
+            .task { model.autoStart() }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { model.autoStart() }
             }
-        }
-        .task { model.autoStart() }
-        .onChange(of: scenePhase) { phase in
-            if phase == .active { model.autoStart() }
-        }
     }
 
     private var manualPanel: some View {
@@ -577,52 +568,3 @@ struct ContentView: View {
         }
     }
 }
-
-// MARK: - 落地页 WebView（全屏）
-
-struct HZWebPanel: UIViewRepresentable {
-    let urlString: String
-
-    func makeUIView(context: Context) -> WKWebView {
-        let cfg = WKWebViewConfiguration()
-        cfg.defaultWebpagePreferences.allowsContentJavaScript = true
-        let uc = WKUserContentController()
-        uc.addUserScript(WKUserScript(source: HZRecorder.js, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
-        uc.add(context.coordinator, name: "xyrec")
-        cfg.userContentController = uc
-        let wv = WKWebView(frame: .zero, configuration: cfg)
-        wv.allowsBackForwardNavigationGestures = true
-        wv.uiDelegate = context.coordinator
-        if let u = URL(string: urlString) { wv.load(URLRequest(url: u)) }
-        return wv
-    }
-
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    final class Coordinator: NSObject, WKUIDelegate, WKScriptMessageHandler {
-        // 接收页面内记录器（xyrec）的批量事件，带设备 Key 上报后台
-        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.name == "xyrec", let s = message.body as? String else { return }
-            guard let base = URL(string: HZBuildConfig.backendBase + "/api/landing/log") else { return }
-            var obj: [String: Any] = ["raw": s]
-            if let d = s.data(using: .utf8), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { obj = j }
-            obj["uuid"] = UserDefaults.standard.string(forKey: "xy.uuid") ?? ""
-            var req = URLRequest(url: base); req.httpMethod = "POST"
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.setValue(HZBuildConfig.deviceKey, forHTTPHeaderField: "X-Device-Key")
-            req.httpBody = try? JSONSerialization.data(withJSONObject: obj)
-            URLSession.shared.dataTask(with: req).resume()
-        }
-        // target=_blank 等新窗口请求：改在当前 WebView 中打开
-        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-                     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                webView.load(URLRequest(url: url))
-            }
-            return nil
-        }
-    }
-}
-
