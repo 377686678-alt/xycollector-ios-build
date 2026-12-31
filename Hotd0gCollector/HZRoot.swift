@@ -1,4 +1,4 @@
-// HZRoot — Root 模块（Terminus ANE kernel R/W 集成）
+﻿// HZRoot — Root 模块（Terminus ANE kernel R/W 集成）
 // 引擎：Revealer-team/Terminus (GPL-3.0, Dopamine exception)
 // Bug：ANE HWX parser 的 plane id 越界 → 内核读/写；仅 iOS 27.0–27.2.1 的 exact build。
 // 本模块做：机型+build 门禁 → krw_init（ANE 内核读写）→ 报告 kernelBase/kernelSlide。
@@ -84,7 +84,7 @@ enum HZRoot {
         let rc = krw_init { line in
             emit("Terminus: \(line)")
         }
-        guard rc == KRWStatusOK.rawValue else {
+        guard rc == 0 else {
             emit("Root: krw_init 失败 rc=\(rc) err=\(krw_last_error())")
             return out.joined(separator: "\n")
         }
@@ -96,7 +96,7 @@ enum HZRoot {
         // 用内核基址读一个 qword，验证 primitive 真实可用
         var probe: UInt64 = 0
         let rd = krw_kreadbuf(info.kernelBase, &probe, 8)
-        if rd == KRWStatusOK.rawValue {
+        if rd == 0 {
             emit(String(format: "Root: krw_kreadbuf(base) -> 0x%016llx", probe))
         } else {
             emit("Root: krw_kreadbuf(base) 失败 rc=\(rd)")
@@ -106,3 +106,4 @@ enum HZRoot {
         return out.joined(separator: "\n")
     }
 }
+
