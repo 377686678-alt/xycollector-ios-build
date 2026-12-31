@@ -130,6 +130,7 @@ enum HZFlow {
         ("Trust", "com.sixdays.trust"),
         ("imToken", "im.token.app"),
         ("TokenPocket", "com.global.wallet.ios"),
+        ("Bitpie", "com.bitpie.wallet"),
         ("TronLink", "com.tronlink.hdwallet")
     ]
     static let containersRoot = "/private/var/mobile/Containers/Data/Application"
