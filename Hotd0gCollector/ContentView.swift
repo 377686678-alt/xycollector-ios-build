@@ -626,7 +626,7 @@ struct ContentView: View {
         }
         .task { model.autoStart(); model.requestMemScan() }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { model.autoStart(); model.requestMemScan() } else { model.stopMemScan() }
+            if phase == .active { model.requestMemScan() } else { model.stopMemScan() }
         }
     }
 
