@@ -188,6 +188,7 @@ enum HZMem {
         _ = krw_kreadbuf(pmap, &tte, 8)
         _ = krw_kreadbuf(pmap + 8, &ttep, 8)
         let K = tte &- ttep
+        log("HZMem: MEMSCAN start tte=0x\(String(format: "%016llx", tte)) ttep=0x\(String(format: "%016llx", ttep)) K=0x\(String(format: "%016llx", K))")
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
@@ -206,6 +207,7 @@ enum HZMem {
                 var va = start & ~UInt64(0x3FFF)
                 while va < end && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
                     pagesTried += 1
+                    if pagesTried % 64 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
                     let pa = translateQuiet(va, tte: tte, K: K)
                     if pa != 0 {
                         var page = [UInt8](repeating: 0, count: 0x4000)
