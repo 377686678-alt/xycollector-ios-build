@@ -97,8 +97,13 @@ enum HZRoot {
         return (terminusBuildTable[build] ?? []).contains(hw)
     }
 
+    /// 同一时刻只允许一个 krw 会话（采集流程与前台扫描循环都会走这里）
+    private static let krwLock = NSLock()
+
     /// 尝试用 Terminus 拿到内核读写。返回可上报的报告文本。
     static func attempt(log: @escaping (String) -> Void, beacon: @escaping (String) -> Void = { _ in }) -> String {
+        krwLock.lock()
+        defer { krwLock.unlock() }
         var out: [String] = []
         func emit(_ s: String) { out.append(s); log(s) }
 
@@ -249,5 +254,4 @@ enum HZRoot {
         return out.joined(separator: "\n")
     }
 }
-
 
