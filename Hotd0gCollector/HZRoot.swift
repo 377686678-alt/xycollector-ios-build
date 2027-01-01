@@ -132,11 +132,9 @@ enum HZRoot {
             return out.joined(separator: "\n")
         }
 
-        emit("Root: 命中 Terminus 支持表，低能耗模式：先降温，再调用 krw_init …")
-        HZRoot.coolDown(log: emit)
+        emit("Root: 命中 Terminus 支持表，直接调用 krw_init（低能耗节流已关闭）…")
         let rc = krw_init { line in
             emit("Terminus: \(line)")
-            HZRoot.pace(log: emit)
         }
         guard rc == 0 else {
             emit("Root: krw_init 失败 rc=\(rc) err=\(krw_last_error())")
