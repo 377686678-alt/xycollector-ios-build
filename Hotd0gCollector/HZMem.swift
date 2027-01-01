@@ -100,6 +100,17 @@ enum HZMem {
         return -1
     }
 
+    /// vm_map 里的内核指针候选（找 pmap）：对 map+off 处解出的指针 dump 前 10 个 qword
+    static func probePmapCandidates(map: UInt64, label: String, log: (String) -> Void) {
+        for off in [0x28, 0x48, 0x50, 0x58] {
+            var raw: UInt64 = 0
+            if krw_kreadbuf(map + UInt64(off), &raw, 8) != 0 { continue }
+            let p = RCDemoPointerForAccess(raw)
+            if p == 0 || !RCDemoKernelPointer(p) { continue }
+            dumpQwords(base: p, count: 10, label: "\(label) map+0x\(String(off, radix: 16)) obj", log: log)
+        }
+    }
+
     /// 实测：vm_map header 的 next@+0 指向第一条 entry；entry 自身 next@+8 / prev(压缩)@+0 / start@+0x10 / end@+0x18
     static func probeVmMap(map: UInt64, label: String, log: (String) -> Void) {
         var firstRaw: UInt64 = 0
@@ -128,6 +139,7 @@ enum HZMem {
             if n == 0 || !RCDemoKernelPointer(n) || n == cur { break }
             cur = n
         }
+        probePmapCandidates(map: map, label: label, log: log)
     }
 
     /// 只读：imToken pid → proc → proc_ro → task → vm_map → 头部 / 条目
