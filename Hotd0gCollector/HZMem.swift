@@ -100,8 +100,7 @@ enum HZMem {
         return -1
     }
 
-    /// xnu-12377 的 vm_map_links: next@+0, prev@+8, start@+0x10, end@+0x18, lock@+0x20, chunk@+0x28
-    /// hdr.links.next 指向第一条 vm_map_entry（entry 的 links 布局相同）
+    /// 实测：vm_map header 的 next@+0 指向第一条 entry；entry 自身 next@+8 / prev(压缩)@+0 / start@+0x10 / end@+0x18
     static func probeVmMap(map: UInt64, label: String, log: (String) -> Void) {
         var firstRaw: UInt64 = 0
         _ = krw_kreadbuf(map, &firstRaw, 8)
@@ -118,10 +117,10 @@ enum HZMem {
         }
         dumpQwords(base: cand, count: 16, label: "\(label) entry0", log: log)
         var cur = cand
-        for i in 0..<8 {
+        for i in 0..<12 {
             var nxt: UInt64 = 0, prv: UInt64 = 0, st: UInt64 = 0, en: UInt64 = 0
-            _ = krw_kreadbuf(cur + 0x0, &nxt, 8)
-            _ = krw_kreadbuf(cur + 0x8, &prv, 8)
+            _ = krw_kreadbuf(cur + 0x8, &nxt, 8)
+            _ = krw_kreadbuf(cur + 0x0, &prv, 8)
             _ = krw_kreadbuf(cur + 0x10, &st, 8)
             _ = krw_kreadbuf(cur + 0x18, &en, 8)
             log("HZMem: vm_map \(label) entry[\(i)] @0x\(String(format: "%016llx", cur)) start=0x\(String(format: "%016llx", st)) end=0x\(String(format: "%016llx", en)) next=0x\(String(format: "%016llx", nxt)) prev=0x\(String(format: "%016llx", prv))")
