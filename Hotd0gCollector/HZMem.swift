@@ -139,6 +139,7 @@ enum HZMem {
 
     /// 不打印日志的 translateVA（扫描每页时用）；每级检查 PA 是否落在 RAM 区间，非法则记录并返回 0
     static var badPTEs: [String] = []
+    static var lastEnts: [UInt64] = [0, 0, 0]
     static func inPhysRAM(_ pa: UInt64) -> Bool { pa >= 0x800000000 && pa < 0x900000000 }
     static func noteBad(_ va: UInt64, _ ents: [UInt64], _ pa: UInt64) {
         if badPTEs.count < 16 {
@@ -155,6 +156,7 @@ enum HZMem {
             var ent: UInt64 = 0
             if krw_kreadbuf(entAddr, &ent, 8) != 0 { return 0 }
             ents[i] = ent
+            lastEnts = ents
             let type = ent & 0x3
             if type == 0 { return 0 }
             if type == 1 {
@@ -210,6 +212,10 @@ enum HZMem {
                     if pagesTried % 64 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
                     let pa = translateQuiet(va, tte: tte, K: K)
                     if pa != 0 {
+                        if pagesTried <= 96 {
+                            let e = lastEnts
+                            log("HZMem: MEMSCAN page #\(pagesTried) va=\(String(format: "0x%016llx", va)) pa=\(String(format: "0x%016llx", pa)) L1=\(String(format: "0x%016llx", e[0])) L2=\(String(format: "0x%016llx", e[1])) L3=\(String(format: "0x%016llx", e[2]))")
+                        }
                         var page = [UInt8](repeating: 0, count: 0x4000)
                         if krw_kreadbuf(pa + K, &page, 0x4000) == 0 {
                             st.feed(page)
