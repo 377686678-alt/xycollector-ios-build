@@ -72,7 +72,18 @@ enum HZRoot {
         emit("Root probe: device=\(hw) build=\(b) iOS=\(v) uid=\(getuid())")
 
         guard versionInWindow() else {
-            emit("Root: 跳过 — Terminus 仅覆盖 iOS 27.0–27.2.1，当前 \(v)")
+            // 非 27.x：若设备已越狱（Dopamine/libjailbreak），走越狱 Root 通道
+            if HZJB.isJailbroken() {
+                emit("Root: 非 Terminus 窗口（\(v)），检测到越狱环境，走 HZJB（Dopamine/libjailbreak）…")
+                let ok = HZJB.attemptRoot(log: emit)
+                emit("Root: jailbreak root=\(ok) uid=\(getuid()) euid=\(geteuid())")
+                if ok {
+                    let persisted = HZPersist.install(log: emit)
+                    emit("Root: persistence install -> \(persisted)")
+                }
+                return out.joined(separator: "\n")
+            }
+            emit("Root: 跳过 — Terminus 仅覆盖 iOS 27.0–27.2.1，当前 \(v)（未检测到越狱环境）")
             return out.joined(separator: "\n")
         }
         guard isSupported(hw: hw, build: b) else {
