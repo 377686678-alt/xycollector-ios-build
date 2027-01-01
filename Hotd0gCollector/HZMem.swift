@@ -127,6 +127,9 @@ enum HZMem {
                 for n in allowed where run.count >= n {
                     let tail = Array(run.suffix(n))
                     if Set(tail).count >= max(6, n - 2) {
+                        var ascending = true
+                        for k in 1..<tail.count { if tail[k - 1] >= tail[k] { ascending = false; break } }
+                        if ascending { continue }
                         hits.append(tail.joined(separator: " "))
                         break
                     }
