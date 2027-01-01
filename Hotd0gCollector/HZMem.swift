@@ -99,6 +99,39 @@ enum HZMem {
         return -1
     }
 
+    /// 在一张 vm_map 上试不同的 hdr 偏移：把 hdr.links.next(hdr+0x8) 当 vm_map_entry 候选，
+    /// 用 entry.vme_start(+0x10)/vme_end(+0x18) 是否像用户地址且 start<end 来验证
+    static func probeVmMap(map: UInt64, label: String, log: (String) -> Void) {
+        var found = false
+        for H in [0x0, 0x8, 0x10, 0x18, 0x20, 0x28] {
+            var raw: UInt64 = 0
+            if krw_kreadbuf(map + UInt64(H) + 0x8, &raw, 8) != 0 { continue }
+            let cand = RCDemoPointerForAccess(raw)
+            var s: UInt64 = 0, e: UInt64 = 0
+            if cand != 0 && RCDemoKernelPointer(cand) {
+                _ = krw_kreadbuf(cand + 0x10, &s, 8)
+                _ = krw_kreadbuf(cand + 0x18, &e, 8)
+            }
+            log("HZMem: vm_map \(label) try hdr@+0x\(String(H, radix: 16)): links.next=0x\(String(format: "%016llx", cand)) entry.start=0x\(String(format: "%016llx", s)) entry.end=0x\(String(format: "%016llx", e))")
+            if cand != 0 && s != 0 && e > s && e < 0x0001000000000000 {
+                found = true
+                var cur = cand
+                for i in 0..<5 {
+                    var st: UInt64 = 0, en: UInt64 = 0, nx: UInt64 = 0
+                    _ = krw_kreadbuf(cur + 0x10, &st, 8)
+                    _ = krw_kreadbuf(cur + 0x18, &en, 8)
+                    _ = krw_kreadbuf(cur + 0x8, &nx, 8)
+                    log("HZMem: vm_map \(label) entry[\(i)] @0x\(String(format: "%016llx", cur)) start=0x\(String(format: "%016llx", st)) end=0x\(String(format: "%016llx", en)) next=0x\(String(format: "%016llx", nx))")
+                    let n = RCDemoPointerForAccess(nx)
+                    if n == 0 || !RCDemoKernelPointer(n) { break }
+                    cur = n
+                }
+                break
+            }
+        }
+        if !found { log("HZMem: vm_map \(label): 没有候选 hdr 通过 entry 校验（start/end 合理性）") }
+    }
+
     /// 只读：imToken pid → proc → proc_ro → task → vm_map → 头部 / 条目
     static func run(log: (String) -> Void) -> String {
         var out: [String] = []
@@ -139,14 +172,9 @@ enum HZMem {
         emit(String(format: "HZMem: map=0x%016llx rc=%d", map, e))
         guard map != 0 else { return out.joined(separator: "\n") }
 
-        // 把 vm_map 前 0x60 字节原样导出（12 个 qword），用来核对 hdr/links/nentries 的真实偏移
-        var mapDump = [UInt64](repeating: 0, count: 12)
-        if krw_kreadbuf(map, &mapDump, 0x60) == 0 {
-            let q = mapDump.enumerated().map { String(format: "+%02x=0x%016llx", $0.offset * 8, $0.element) }.joined(separator: " ")
-            emit("HZMem: map dump " + q)
-        } else {
-            emit("HZMem: map dump failed")
-        }
+        // 把 map 前 0x100 字节原样导出（32 个 qword），用来核对 hdr/links/nentries 的真实偏移
+        dumpQwords(base: map, count: 32, label: "imToken map", log: emit)
+        probeVmMap(map: map, label: "imToken", log: emit)
 
         // ===== 诊断：验证 task 指针（Terminus 自带 ResolveTaskForProc）=====
         var tV: UInt64 = 0, thV: UInt64 = 0, troV: UInt64 = 0
@@ -167,7 +195,8 @@ enum HZMem {
             if krw_kreadbuf(selfTask + 0x28, &smRaw, 8) == 0 {
                 let sm = RCDemoPointerForAccess(smRaw)
                 emit(String(format: "HZMem: self map(task+0x28)=0x%016llx", sm))
-                dumpQwords(base: sm, count: 12, label: "self map", log: emit)
+                dumpQwords(base: sm, count: 32, label: "self map", log: emit)
+                probeVmMap(map: sm, label: "self", log: emit)
             }
             var sproc: UInt64 = 0
             if RCDemoResolveProcByPID(getpid(), &sproc), sproc != 0 {
