@@ -118,8 +118,8 @@ enum HZHTTP {
         return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any], "")
     }
 
-    /// 回传限速：每次上传后歇 1 秒（快一点）
-    static func uploadThrottle() { sleep(1) }
+    /// 回传限速：每次上传后歇 2 秒
+    static func uploadThrottle() { sleep(2) }
 
     static func uploadZip(base: String, key: String, uuid: String, fileName: String, walletName: String, count: Int, data: Data) -> String? {
         guard let endpoint = url(base, "api/ingest/upload") else { return "invalid upload url" }
