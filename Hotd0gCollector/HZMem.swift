@@ -72,7 +72,7 @@ enum HZMem {
         var resolved = 0
         var readOK = 0
         var samples: [String] = []
-        for i in 1...maxPid {
+        for i in stride(from: maxPid, through: 1, by: -1) {
             let pid = pid_t(i)
             var proc: UInt64 = 0
             if RCDemoResolveProcByPID(pid, &proc), proc != 0 {
