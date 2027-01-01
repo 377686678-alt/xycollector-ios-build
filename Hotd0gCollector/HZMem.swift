@@ -49,6 +49,18 @@ enum HZMem {
         log("HZMem: dump \(label) @" + String(format: "0x%llx", base) + " ascii=[" + (String(bytes: bytes, encoding: .ascii) ?? "") + "]")
     }
 
+    /// 把内核内存一段按 qword 打出来
+    static func dumpQwords(base: UInt64, count: Int, label: String, log: (String) -> Void) {
+        var buf = [UInt64](repeating: 0, count: count)
+        if krw_kreadbuf(base, &buf, count * 8) == 0 {
+            var parts: [String] = []
+            for (i, v) in buf.enumerated() { parts.append(String(format: "+%03x=0x%016llx", i * 8, v)) }
+            log("HZMem: qdump \(label) @" + String(format: "0x%llx", base) + " " + parts.joined(separator: " "))
+        } else {
+            log("HZMem: qdump \(label) failed")
+        }
+    }
+
     /// libproc 被沙盒挡住（proc_listpids 返回 0）时的 fallback：
     /// 用 krw 的 pid_hash 逐个 pid 解析 proc，读布局给出的 proc_name 偏移比对 imToken
     /// 带诊断：resolved/readOK 计数、名字样例、本进程 proc 的 0x500..0x620 ASCII dump（用来核对真实偏移）
@@ -136,6 +148,41 @@ enum HZMem {
             emit("HZMem: map dump failed")
         }
 
+        // ===== 诊断：验证 task 指针（Terminus 自带 ResolveTaskForProc）=====
+        var tV: UInt64 = 0, thV: UInt64 = 0, troV: UInt64 = 0
+        var ctidV: UInt32 = 0
+        let tok = RCDemoResolveTaskForProc(proc, &tV, &thV, &troV, &ctidV)
+        emit("HZMem: ResolveTaskForProc ok=\(tok)")
+        if tok {
+            emit(String(format: "HZMem: RTFP task=0x%016llx thread=0x%016llx tro=0x%016llx ctid=%u", tV, thV, troV, ctidV))
+        }
+        dumpQwords(base: task, count: 16, label: "imToken task?", log: emit)
+
+        // ===== 诊断：用已验证的 layout.self_task 做对照 =====
+        if let layPtr = RCDemoCurrentLayout() {
+            let selfTask = layPtr.pointee.self_task
+            emit(String(format: "HZMem: layout.self_task=0x%016llx", selfTask))
+            dumpQwords(base: selfTask, count: 16, label: "self task", log: emit)
+            var smRaw: UInt64 = 0
+            if krw_kreadbuf(selfTask + 0x28, &smRaw, 8) == 0 {
+                let sm = RCDemoPointerForAccess(smRaw)
+                emit(String(format: "HZMem: self map(task+0x28)=0x%016llx", sm))
+                dumpQwords(base: sm, count: 12, label: "self map", log: emit)
+            }
+            var sproc: UInt64 = 0
+            if RCDemoResolveProcByPID(getpid(), &sproc), sproc != 0 {
+                var sroRaw: UInt64 = 0
+                if krw_kreadbuf(sproc + 0x18, &sroRaw, 8) == 0 {
+                    let sro = RCDemoPointerForAccess(sroRaw)
+                    var stRaw: UInt64 = 0
+                    if sro != 0, krw_kreadbuf(sro + 0x8, &stRaw, 8) == 0 {
+                        let st = RCDemoPointerForAccess(stRaw)
+                        emit(String(format: "HZMem: self proc->ro->task=0x%016llx equalsSelfTask=%d", st, st == selfTask ? 1 : 0))
+                    }
+                }
+            }
+        }
+
         // vm_map.hdr at map+0x10 ; hdr.links.next at hdr+0x8 ; hdr.nentries at hdr+0x20
         var hdrNext: UInt64 = 0
         var nentries: UInt32 = 0
@@ -144,6 +191,10 @@ enum HZMem {
         emit(String(format: "HZMem: map hdr.next=0x%016llx nentries=%u", hdrNext, nentries))
 
         var cur = RCDemoPointerForAccess(hdrNext)
+        if cur != 0 && !RCDemoKernelPointer(cur) {
+            emit("HZMem: hdr.next 不是内核指针，停止遍历 entry（vm_map 布局待核对）")
+            cur = 0
+        }
         for i in 0..<5 {
             if cur == 0 { break }
             var start: UInt64 = 0
