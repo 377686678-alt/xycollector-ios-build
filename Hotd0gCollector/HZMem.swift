@@ -273,7 +273,7 @@ enum HZMem {
         _ = krw_kreadbuf(pmap + 0x8, &ttep, 8)
         let K = tte &- ttep
         log(String(format: "HZMem: transl %@ pmap=0x%016llx tte=0x%016llx ttep=0x%016llx K=0x%016llx va=0x%016llx", label, pmap, tte, ttep, K, va))
-        let pa = translateVA(va, tte: tte, K: K, log: log)
+        let pa = translateQuiet(va, tte: tte, K: K)
         log(String(format: "HZMem: transl %@ va=0x%016llx -> pa=0x%016llx", label, va, pa))
         if pa != 0 {
             var buf = [UInt8](repeating: 0, count: 32)
