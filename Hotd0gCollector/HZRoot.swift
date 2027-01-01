@@ -133,7 +133,6 @@ enum HZRoot {
         }
 
         emit("Root: 命中 Terminus 支持表，低能耗模式：先降温，再调用 krw_init …")
-        UIScreen.main.brightness = 0.05
         HZRoot.coolDown(log: emit)
         let rc = krw_init { line in
             emit("Terminus: \(line)")
