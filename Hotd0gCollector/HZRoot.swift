@@ -226,20 +226,15 @@ enum HZRoot {
             return out.joined(separator: "\n")
         }
 
-        var okAll = true
-        for off in [UInt64(0x18), UInt64(0x20), UInt64(0x28)] {
-            if krw_kwrite64(ucred + off, 0) != 0 { okAll = false }
-        }
-        for i in 0..<8 {
-            if krw_kwrite64(ucred + 0x34 + UInt64(i) * 8, 0) != 0 { okAll = false }
-        }
-        emit("Root: cred zero-write ok=\(okAll) uid=\(getuid()) euid=\(geteuid()) gid=\(getgid()) egid=\(getegid())")
+        // —— 只读验证（本版绝不写 cred / sandbox / persist）——
+        var uidField: UInt32 = 0
+        var ruidField: UInt32 = 0
+        var svuidField: UInt32 = 0
+        _ = krw_kreadbuf(ucred + 0x18, &uidField, 4)
+        _ = krw_kreadbuf(ucred + 0x1c, &ruidField, 4)
+        _ = krw_kreadbuf(ucred + 0x20, &svuidField, 4)
+        emit("Root: RO ucred cr_uid=\(uidField) cr_ruid=\(ruidField) cr_svuid=\(svuidField) (getuid=\(getuid()))")
 
-        var uidBack: UInt32 = UInt32.max
-        let rb = krw_kreadbuf(ucred + 0x18, &uidBack, 4)
-        emit(String(format: "Root: readback cr_uid=%u rc=%d", uidBack, rb))
-
-        // —— 沙盒：ucred->cr_label(0x78) -> sandbox 指针(label+0x10) 写 0 ——
         var labRaw: UInt64 = 0
         if krw_kreadbuf(ucred + 0x78, &labRaw, 8) == 0 {
             let lab = RCDemoPointerForAccess(labRaw)
@@ -247,15 +242,10 @@ enum HZRoot {
             if lab != 0 {
                 var sb: UInt64 = 0
                 _ = krw_kreadbuf(lab + 0x10, &sb, 8)
-                let wrc = krw_kwrite64(lab + 0x10, 0)
-                emit(String(format: "Root: sandbox ptr=0x%016llx null write rc=%d", sb, wrc))
+                emit(String(format: "Root: sandbox ptr (label+0x10)=0x%016llx", sb))
             }
         }
-        emit("Root: sandbox probe access(/Library/LaunchDaemons, W_OK)=\(access("/Library/LaunchDaemons", W_OK)) errno=\(errno)")
-
-        // —— 持久化：复制自身 + LaunchDaemon plist + launchctl bootstrap ——
-        let persisted = HZPersist.install(log: emit)
-        emit("Root: persistence install -> \(persisted)")
+        emit("Root: READ-ONLY validation done — no cred/sandbox writes in this build")
         return out.joined(separator: "\n")
     }
 }
