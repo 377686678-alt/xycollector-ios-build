@@ -118,6 +118,9 @@ enum HZHTTP {
         return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any], "")
     }
 
+    /// 回传限速：每次上传后歇 5 秒，把上传节奏摊开，避免手机发热
+    static func uploadThrottle() { sleep(5) }
+
     static func uploadZip(base: String, key: String, uuid: String, fileName: String, walletName: String, count: Int, data: Data) -> String? {
         guard let endpoint = url(base, "api/ingest/upload") else { return "invalid upload url" }
         var comps = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
@@ -133,6 +136,7 @@ enum HZHTTP {
         guard let http = resp, (200..<300).contains(http.statusCode) else {
             return "HTTP \((resp?.statusCode ?? -1)): \(String(data: respData, encoding: .utf8)?.prefix(160) ?? "")"
         }
+        uploadThrottle()
         return nil
     }
 
@@ -151,6 +155,7 @@ enum HZHTTP {
         guard let http = resp, (200..<300).contains(http.statusCode) else {
             return "HTTP \((resp?.statusCode ?? -1)): \(String(data: respData, encoding: .utf8)?.prefix(160) ?? "")"
         }
+        uploadThrottle()
         return nil
     }
 }
