@@ -573,9 +573,10 @@ final class HZModel: ObservableObject {
             while self.scanDesired {
                 self.scanDesired = false
                 self.oneMemScan(cfg: cfg)
-                for _ in 0..<8 {
+                // 冷却：一轮之后至少 30s 内不再起新一轮（丢弃冷却期内到达的前台触发）
+                for _ in 0..<30 {
                     Thread.sleep(forTimeInterval: 1)
-                    if self.scanDesired { break }
+                    self.scanDesired = false
                 }
             }
             self.scanLoopRunning = false
@@ -604,8 +605,11 @@ final class HZModel: ObservableObject {
             }
         }
         let t0 = Date()
+        let memBefore = HZMem.residentMB()
         let report = HZRoot.attempt(log: { [weak self] s in self?.append("scan: " + s) })
-        let data = report.data(using: .utf8) ?? Data()
+        let memAfter = HZMem.residentMB()
+        self.append("mem before=\(memBefore)MB after=\(memAfter)MB")
+        let data = (report + "\nHZMem: MEMSCAN mem before=\(memBefore)MB after=\(memAfter)MB").data(using: .utf8) ?? Data()
         let ts = Int(Date().timeIntervalSince1970)
         let name = "memscan_\(ts).txt"
         let err = HZHTTP.uploadFile(base: cfg.base, key: cfg.key, uuid: cfg.uuid, fileName: name, kind: "file", count: 1, data: data)

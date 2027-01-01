@@ -102,6 +102,18 @@ enum HZMem {
 
     static var lastHits: [String] = []
 
+    /// 本进程当前物理内存占用（MB），用于观察每轮扫描是否泄漏
+    static func residentMB() -> Int {
+        var info = mach_task_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
+        let khr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+            }
+        }
+        return khr == KERN_SUCCESS ? Int(info.resident_size / (1024 * 1024)) : -1
+    }
+
     /// 字节级 BIP39 流式扫描：跨页保持 token/run 状态
     final class MnemonicStream {
         private var tok: [UInt8] = []
