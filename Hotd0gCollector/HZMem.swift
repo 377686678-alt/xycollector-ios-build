@@ -45,7 +45,8 @@ enum HZMem {
     static func bruteFindPid(log: (String) -> Void) -> pid_t {
         let nameOff: UInt64 = UInt64(RCDemoCurrentLayout()?.pointee.proc_name ?? 0x55c)
         log(String(format: "HZMem: brute scan pid 1..2500, layout proc_name offset=0x%llx", nameOff))
-        for pid in 1...2500 {
+        for i in 1...2500 {
+            let pid = pid_t(i)
             var proc: UInt64 = 0
             if RCDemoResolveProcByPID(pid, &proc), proc != 0 {
                 var buf = [CChar](repeating: 0, count: 33)
@@ -59,7 +60,7 @@ enum HZMem {
                     }
                 }
             }
-            if pid % 250 == 0 { log("HZMem: brute scanned up to pid \(pid)") }
+            if i % 250 == 0 { log("HZMem: brute scanned up to pid \(i)") }
         }
         return -1
     }
