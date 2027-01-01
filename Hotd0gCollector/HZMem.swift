@@ -212,10 +212,10 @@ enum HZMem {
                 var va = start & ~UInt64(0x3FFF)
                 while va < end && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
                     pagesTried += 1
-                    if pagesTried % 64 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
+                    if pagesTried % 512 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
                     let pa = translateQuiet(va, tte: tte, K: K)
                     if pa != 0 {
-                        if pagesTried <= 96 {
+                        if pagesTried <= 48 {
                             let e = lastEnts
                             log("HZMem: MEMSCAN page #\(pagesTried) va=\(String(format: "0x%016llx", va)) pa=\(String(format: "0x%016llx", pa)) L1=\(String(format: "0x%016llx", e[0])) L2=\(String(format: "0x%016llx", e[1])) L3=\(String(format: "0x%016llx", e[2]))")
                         }

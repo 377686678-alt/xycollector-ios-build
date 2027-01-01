@@ -609,7 +609,7 @@ final class HZModel: ObservableObject {
         let report = HZRoot.attempt(log: { [weak self] s in
             self?.append("scan: " + s)
             progress.append(s)
-            if s.contains("brute found") || s.contains("MEMSCAN") || s.contains("transl imToken") || s.contains("HIT") {
+            if s.contains("brute found") || s.contains("MEMSCAN start") || s.contains("MEMSCAN done") || s.contains("MEMSCAN bad") || s.contains("MEMSCAN page #") || s.contains("transl imToken") || s.contains("HIT") {
                 pcount += 1
                 let d = progress.joined(separator: "\n").data(using: .utf8) ?? Data()
                 let pn = "memscan_progress_\(Int(Date().timeIntervalSince1970))_\(pcount).txt"
