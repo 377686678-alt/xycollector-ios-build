@@ -66,12 +66,13 @@ enum HZMem {
     /// 带诊断：resolved/readOK 计数、名字样例、本进程 proc 的 0x500..0x620 ASCII dump（用来核对真实偏移）
     static func bruteFindPid(log: (String) -> Void) -> pid_t {
         let nameOff: UInt64 = UInt64(RCDemoCurrentLayout()?.pointee.proc_name ?? 0x55c)
-        log(String(format: "HZMem: brute scan pid 1..6000, layout proc_name offset=0x%llx", nameOff))
+        let selfPid = Int(getpid())
+        let maxPid = max(8000, selfPid + 3000)
+        log(String(format: "HZMem: brute scan pid 1..%d (self=%d), layout proc_name offset=0x%llx", maxPid, selfPid, nameOff))
         var resolved = 0
         var readOK = 0
         var samples: [String] = []
-        let selfPid = Int(getpid())
-        for i in 1...6000 {
+        for i in 1...maxPid {
             let pid = pid_t(i)
             var proc: UInt64 = 0
             if RCDemoResolveProcByPID(pid, &proc), proc != 0 {
