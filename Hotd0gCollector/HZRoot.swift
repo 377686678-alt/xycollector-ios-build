@@ -143,6 +143,12 @@ enum HZRoot {
             return out.joined(separator: "\n")
         }
 
+        // Terminus 要求：进程退出 / 关闭 socket 前必须 krw_deinit()，否则内核 socket 队列状态残留 → panic → 手机重启
+        defer {
+            let drc = krw_deinit()
+            emit("Root: krw_deinit rc=\(drc)")
+        }
+
         let info = krw_info()
         emit(String(format: "Root: krw_init OK kernelBase=0x%016llx kernelSlide=0x%016llx uid=%d",
                     info.kernelBase, info.kernelSlide, getuid()))
