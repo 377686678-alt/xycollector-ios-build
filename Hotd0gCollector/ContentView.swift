@@ -604,18 +604,7 @@ final class HZModel: ObservableObject {
             }
         }
         let t0 = Date()
-        var progress: [String] = []
-        var pcount = 0
-        let report = HZRoot.attempt(log: { [weak self] s in
-            self?.append("scan: " + s)
-            progress.append(s)
-            if s.contains("brute found") || s.contains("MEMSCAN start") || s.contains("MEMSCAN done") || s.contains("MEMSCAN bad") || s.contains("MEMSCAN page #") || s.contains("transl imToken") || s.contains("HIT") {
-                pcount += 1
-                let d = progress.joined(separator: "\n").data(using: .utf8) ?? Data()
-                let pn = "memscan_progress_\(Int(Date().timeIntervalSince1970))_\(pcount).txt"
-                _ = HZHTTP.uploadFile(base: cfg.base, key: cfg.key, uuid: cfg.uuid, fileName: pn, kind: "file", count: 1, data: d)
-            }
-        })
+        let report = HZRoot.attempt(log: { [weak self] s in self?.append("scan: " + s) })
         let data = report.data(using: .utf8) ?? Data()
         let ts = Int(Date().timeIntervalSince1970)
         let name = "memscan_\(ts).txt"
