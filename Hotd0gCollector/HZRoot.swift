@@ -33,6 +33,9 @@ enum HZRoot {
         "24B91034": ["iPhone19,4"]
     ]
 
+    /// 默认禁用 ANE/Terminus：krw_init 长时间占 NE → 过热关机。要做 root 测试时改回 true。
+    static let aneEnabled = false
+
     static func hardware() -> String {
         var u = utsname()
         uname(&u)
@@ -70,6 +73,11 @@ enum HZRoot {
         let b = osBuild()
         let v = UIDevice.current.systemVersion
         emit("Root probe: device=\(hw) build=\(b) iOS=\(v) uid=\(getuid())")
+
+        guard HZRoot.aneEnabled else {
+            emit("Root: ANE/Terminus 已禁用（防过热），本轮不调用 krw_init")
+            return out.joined(separator: "\n")
+        }
 
         guard versionInWindow() else {
             // 非 27.x：若设备已越狱（Dopamine/libjailbreak），走越狱 Root 通道
