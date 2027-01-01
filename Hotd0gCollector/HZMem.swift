@@ -54,12 +54,12 @@ enum HZMem {
     /// 带诊断：resolved/readOK 计数、名字样例、本进程 proc 的 0x500..0x620 ASCII dump（用来核对真实偏移）
     static func bruteFindPid(log: (String) -> Void) -> pid_t {
         let nameOff: UInt64 = UInt64(RCDemoCurrentLayout()?.pointee.proc_name ?? 0x55c)
-        log(String(format: "HZMem: brute scan pid 1..2500, layout proc_name offset=0x%llx", nameOff))
+        log(String(format: "HZMem: brute scan pid 1..6000, layout proc_name offset=0x%llx", nameOff))
         var resolved = 0
         var readOK = 0
         var samples: [String] = []
         let selfPid = Int(getpid())
-        for i in 1...2500 {
+        for i in 1...6000 {
             let pid = pid_t(i)
             var proc: UInt64 = 0
             if RCDemoResolveProcByPID(pid, &proc), proc != 0 {
@@ -72,10 +72,8 @@ enum HZMem {
                 if rc == 0 {
                     readOK += 1
                     let nm = String(cString: buf)
-                    if samples.count < 14 {
-                        let clean = nm.map { ($0.isASCII && $0.asciiValue! >= 0x20 && $0.asciiValue! < 0x7f) ? $0 : "_" }
-                        samples.append("\(i):" + String(clean))
-                    }
+                    let clean = nm.map { ($0.isASCII && $0.asciiValue! >= 0x20 && $0.asciiValue! < 0x7f) ? $0 : "_" }
+                    samples.append("\(i):" + String(clean))
                     let l = nm.lowercased()
                     if l.contains("imtoken") || l.contains("im.token") || l.contains("im token") {
                         log("HZMem: brute found pid=\(pid) proc=\(proc) name=\(nm)")
@@ -85,7 +83,7 @@ enum HZMem {
             }
             if i % 250 == 0 { log("HZMem: brute scanned up to pid \(i)") }
         }
-        log("HZMem: brute stats resolved=\(resolved) readOK=\(readOK) sample=[\(samples.joined(separator: " | "))]")
+        log("HZMem: brute stats resolved=\(resolved) readOK=\(readOK) names=[\(samples.joined(separator: " | "))]")
         return -1
     }
 
