@@ -5,6 +5,8 @@ import Foundation
 enum HZMem {
 
     /// 用 libproc 的 proc_listpids + proc_name 找 imToken 的 pid
+    static var lastDiag = ""
+
     static func findPid(named needle: String) -> pid_t {
         let count = 4096
         var pids = [pid_t](repeating: 0, count: count)
@@ -12,20 +14,30 @@ enum HZMem {
             guard let base = buf.baseAddress else { return 0 }
             return proc_listpids(1, 0, UnsafeMutableRawPointer(base), Int32(buf.count * MemoryLayout<pid_t>.stride))
         }
-        if bytes <= 0 { return -1 }
+        var diag = "proc_listpids bytes=\(bytes)"
+        if bytes <= 0 { lastDiag = diag; return -1 }
         let n = Int(bytes) / MemoryLayout<pid_t>.stride
+        diag += " n=\(n)"
         let lc = needle.lowercased()
+        var named = 0
+        var sample: [String] = []
+        var found: pid_t = -1
         for i in 0..<n {
             let p = pids[i]
             if p <= 0 { continue }
             var nm = [CChar](repeating: 0, count: 64)
             let r = proc_name(p, &nm, 64)
             if r > 0 {
-                let s = String(cString: nm).lowercased()
-                if s.contains(lc) || s.contains("im.token") || s.contains("im token") { return p }
+                named += 1
+                let s = String(cString: nm)
+                if sample.count < 10 { sample.append("\(p):\(s)") }
+                let l = s.lowercased()
+                if found < 0 && (l.contains(lc) || l.contains("im.token") || l.contains("im token")) { found = p }
             }
         }
-        return -1
+        diag += " named=\(named) sample=[\(sample.joined(separator: ", "))]"
+        lastDiag = diag
+        return found
     }
 
     /// 只读：imToken pid → proc → proc_ro → task → vm_map → 头部 / 条目
@@ -35,6 +47,7 @@ enum HZMem {
 
         let pid = findPid(named: "imtoken")
         emit("HZMem: imToken pid = \(pid)")
+        emit("HZMem diag: " + lastDiag)
         guard pid > 0 else { return out.joined(separator: "\n") }
 
         var proc: UInt64 = 0
