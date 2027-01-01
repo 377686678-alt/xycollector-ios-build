@@ -574,7 +574,7 @@ final class HZModel: ObservableObject {
                 self.scanDesired = false
                 self.oneMemScan(cfg: cfg)
                 // 冷却：一轮之后至少 30s 内不再起新一轮（丢弃冷却期内到达的前台触发）
-                for _ in 0..<30 {
+                for _ in 0..<3 {
                     Thread.sleep(forTimeInterval: 1)
                     self.scanDesired = false
                 }

@@ -209,7 +209,7 @@ enum HZMem {
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
-        let budgetBytes = 160 * 1024 * 1024
+        let budgetBytes = 48 * 1024 * 1024
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
