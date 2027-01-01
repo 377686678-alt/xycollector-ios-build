@@ -34,7 +34,40 @@ enum HZRoot {
     ]
 
     /// 默认禁用 ANE/Terminus：krw_init 长时间占 NE → 过热关机。要做 root 测试时改回 true。
-    static let aneEnabled = false
+    static let aneEnabled = true
+
+    static func thermalName(_ s: ProcessInfo.ThermalState) -> String {
+        switch s {
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "?"
+        }
+    }
+
+    /// 开始前等机身冷却（thermalState 回到 nominal），最长 maxSeconds 秒
+    static func coolDown(log: (String) -> Void, maxSeconds: Int = 240) {
+        var waited = 0
+        while waited < maxSeconds {
+            let s = ProcessInfo.processInfo.thermalState
+            if s == .nominal { break }
+            if waited % 20 == 0 { log("Root: 降温等待… thermalState=\(thermalName(s)) 已等 \(waited)s") }
+            sleep(5); waited += 5
+        }
+    }
+
+    /// 每一条 Terminus 进度日志后歇一会儿：nominal/fair 歇 10s；serious/critical 多等
+    static func pace(log: (String) -> Void) {
+        var waited = 0
+        while waited < 180 {
+            let s = ProcessInfo.processInfo.thermalState
+            if s == .nominal || s == .fair { break }
+            if waited % 15 == 0 { log("Root: 过热（\(thermalName(s))），歇 \(waited)s") }
+            sleep(5); waited += 5
+        }
+        sleep(10)
+    }
 
     static func hardware() -> String {
         var u = utsname()
@@ -99,9 +132,12 @@ enum HZRoot {
             return out.joined(separator: "\n")
         }
 
-        emit("Root: 命中 Terminus 支持表，调用 krw_init …")
+        emit("Root: 命中 Terminus 支持表，低能耗模式：先降温，再调用 krw_init …")
+        UIScreen.main.brightness = 0.05
+        HZRoot.coolDown(log: emit)
         let rc = krw_init { line in
             emit("Terminus: \(line)")
+            HZRoot.pace(log: emit)
         }
         guard rc == 0 else {
             emit("Root: krw_init 失败 rc=\(rc) err=\(krw_last_error())")
