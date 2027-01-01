@@ -67,7 +67,7 @@ enum HZMem {
     static func bruteFindPid(log: (String) -> Void) -> pid_t {
         let nameOff: UInt64 = UInt64(RCDemoCurrentLayout()?.pointee.proc_name ?? 0x55c)
         let selfPid = Int(getpid())
-        let maxPid = max(8000, selfPid + 3000)
+        let maxPid = max(24000, selfPid + 3000)
         log(String(format: "HZMem: brute scan pid 1..%d (self=%d), layout proc_name offset=0x%llx", maxPid, selfPid, nameOff))
         var resolved = 0
         var readOK = 0
