@@ -137,25 +137,42 @@ enum HZMem {
         }
     }
 
-    /// 不打印日志的 translateVA（扫描每页时用）
+    /// 不打印日志的 translateVA（扫描每页时用）；每级检查 PA 是否落在 RAM 区间，非法则记录并返回 0
+    static var badPTEs: [String] = []
+    static func inPhysRAM(_ pa: UInt64) -> Bool { pa >= 0x800000000 && pa < 0x900000000 }
+    static func noteBad(_ va: UInt64, _ ents: [UInt64], _ pa: UInt64) {
+        if badPTEs.count < 16 {
+            badPTEs.append(String(format: "bad va=0x%llx L1=0x%llx L2=0x%llx L3=0x%llx pa=0x%llx", va, ents[0], ents[1], ents[2], pa))
+        }
+    }
     static func translateQuiet(_ va: UInt64, tte: UInt64, K: UInt64) -> UInt64 {
         var table = tte
         let shifts: [UInt64] = [36, 25, 14]
+        var ents: [UInt64] = [0, 0, 0]
         for (i, sh) in shifts.enumerated() {
             let idx = (va >> sh) & 0x7FF
             let entAddr = table + idx * 8
             var ent: UInt64 = 0
             if krw_kreadbuf(entAddr, &ent, 8) != 0 { return 0 }
+            ents[i] = ent
             let type = ent & 0x3
             if type == 0 { return 0 }
             if type == 1 {
-                if i == 0 { return (ent & 0x0000FFFFC0000000) | (va & 0x3FFFFFFF) }
-                if i == 1 { return (ent & 0x0000FFFFFFE00000) | (va & 0x1FFFFFF) }
-                return 0
+                var pa: UInt64 = 0
+                if i == 0 { pa = (ent & 0x0000FFFFC0000000) | (va & 0x3FFFFFFF) }
+                else if i == 1 { pa = (ent & 0x0000FFFFFFE00000) | (va & 0x1FFFFFF) }
+                else { return 0 }
+                if !inPhysRAM(pa) { noteBad(va, ents, pa); return 0 }
+                return pa
             }
             if type != 3 { return 0 }
             let pa = ent & 0x0000FFFFFFFFC000
-            if i == shifts.count - 1 { return pa | (va & 0x3FFF) }
+            if i == shifts.count - 1 {
+                let full = pa | (va & 0x3FFF)
+                if !inPhysRAM(full) { noteBad(va, ents, full); return 0 }
+                return full
+            }
+            if !inPhysRAM(pa) { noteBad(va, ents, pa); return 0 }
             table = pa + K
         }
         return 0
@@ -171,6 +188,7 @@ enum HZMem {
         _ = krw_kreadbuf(pmap, &tte, 8)
         _ = krw_kreadbuf(pmap + 8, &ttep, 8)
         let K = tte &- ttep
+        badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
         let budgetBytes = 160 * 1024 * 1024
@@ -178,7 +196,7 @@ enum HZMem {
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
         let t0 = Date()
-        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.isEmpty {
+        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
             _ = krw_kreadbuf(cur + 0x10, &start, 8)
             _ = krw_kreadbuf(cur + 0x18, &end, 8)
@@ -186,7 +204,7 @@ enum HZMem {
             entries += 1
             if start >= 0x1000 && end > start && end < 0x0000800000000000 {
                 var va = start & ~UInt64(0x3FFF)
-                while va < end && bytesRead < budgetBytes && st.hits.isEmpty {
+                while va < end && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
                     pagesTried += 1
                     let pa = translateQuiet(va, tte: tte, K: K)
                     if pa != 0 {
@@ -204,6 +222,7 @@ enum HZMem {
             if nx == 0 || nx == cur { break }
             cur = nx
         }
+        for b in badPTEs { log("HZMem: MEMSCAN " + b) }
         let dt = Int(Date().timeIntervalSince(t0))
         log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s")
         return st.hits
