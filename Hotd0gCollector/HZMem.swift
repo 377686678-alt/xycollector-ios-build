@@ -68,11 +68,12 @@ enum HZMem {
         let nameOff: UInt64 = UInt64(RCDemoCurrentLayout()?.pointee.proc_name ?? 0x55c)
         let selfPid = Int(getpid())
         let maxPid = max(24000, selfPid + 3000)
-        log(String(format: "HZMem: brute scan pid 1..%d (self=%d), layout proc_name offset=0x%llx", maxPid, selfPid, nameOff))
+        let startPid = min(maxPid, selfPid + 3000)
+        log(String(format: "HZMem: brute scan pid %d..1 (self=%d), layout proc_name offset=0x%llx", startPid, selfPid, nameOff))
         var resolved = 0
         var readOK = 0
         var samples: [String] = []
-        for i in stride(from: maxPid, through: 1, by: -1) {
+        for i in stride(from: startPid, through: 1, by: -1) {
             let pid = pid_t(i)
             var proc: UInt64 = 0
             if RCDemoResolveProcByPID(pid, &proc), proc != 0 {
