@@ -136,6 +136,7 @@ enum HZMem {
             tok.removeAll(keepingCapacity: true)
             if HZSense.wordSet.contains(w) {
                 run.append(w)
+                if run.count > 256 { run.removeFirst(run.count - 128) }
                 for n in allowed where run.count >= n {
                     let tail = Array(run.suffix(n))
                     if Set(tail).count >= max(6, n - 2) {
@@ -272,11 +273,12 @@ enum HZMem {
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
-        let budgetBytes = 128 * 1024 * 1024
+        let budgetBytes = 64 * 1024 * 1024
         var abortedRSS = false
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
+        var pageBuf = [UInt8](repeating: 0, count: 0x4000)
         let t0 = Date()
         while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
@@ -302,11 +304,12 @@ enum HZMem {
                         }
                         let alias = aliasFor(pa & ~UInt64(0x3FFF)) | (pa & 0x3FFF)
                         if alias != 0 {
-                            var page = [UInt8](repeating: 0, count: 0x4000)
-                            if krw_kreadbuf(alias, &page, 0x4000) == 0 {
-                                st.feed(page)
-                                pagesRead += 1
-                                bytesRead += 0x4000
+                            autoreleasepool {
+                                if krw_kreadbuf(alias, &pageBuf, 0x4000) == 0 {
+                                    st.feed(pageBuf)
+                                    pagesRead += 1
+                                    bytesRead += 0x4000
+                                }
                             }
                         }
                     }
