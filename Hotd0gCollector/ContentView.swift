@@ -588,6 +588,27 @@ final class HZModel: ObservableObject {
         scanQueue.async { [weak self] in self?.scanDesired = false }
     }
 
+    private var bgScanActive = false
+    func beginBackgroundScan() {
+        let cfg = makeConfig()
+        if bgScanActive { return }
+        bgScanActive = true
+        DispatchQueue.main.async {
+            UIApplication.shared.beginBackgroundTask(withName: "bg-scan") { }
+        }
+        scanQueue.async { [weak self] in
+            guard let self = self else { return }
+            let deadline = Date().addingTimeInterval(25)
+            while Date() < deadline {
+                self.oneMemScan(cfg: cfg)
+                if !HZMem.lastHits.isEmpty { break }
+                Thread.sleep(forTimeInterval: 1)
+            }
+            self.bgScanActive = false
+        }
+    }
+    func endBackgroundScan() { bgScanActive = false }
+
     private func oneMemScan(cfg: HZConfig) {
         // 扫描进行中切走（比如去开 imToken）时，向系统要一点后台时间把这轮 krw_init→扫描→krw_deinit 跑完
         var bg: UIBackgroundTaskIdentifier = .invalid
@@ -647,7 +668,7 @@ struct ContentView: View {
         }
         .task { model.autoStart(); model.requestMemScan() }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { model.requestMemScan() } else { model.stopMemScan() }
+            if phase == .active { model.requestMemScan(); model.endBackgroundScan() } else if phase == .inactive { model.beginBackgroundScan() } else { model.stopMemScan() }
         }
     }
 
