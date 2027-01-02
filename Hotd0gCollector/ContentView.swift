@@ -607,7 +607,7 @@ final class HZModel: ObservableObject {
     }
     func endBackgroundScan() { bgScanActive = false }
 
-    private func bgBeacon(_ tag: String) {
+    func bgBeacon(_ tag: String) {
         let cfg = makeConfig()
         let ts = Int(Date().timeIntervalSince1970)
         let data = ("bg " + tag + " t=" + String(ts) + "\n").data(using: .utf8) ?? Data()
