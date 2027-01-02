@@ -251,7 +251,7 @@ enum HZRoot {
         emit("Root: READ-ONLY validation done")
         // ===== A：只读 imToken 进程的 task / vm_map（不写任何内存）=====
         _ = HZMem.run(log: emit)
+        HZMem.reconPid1(log: emit)
         return out.joined(separator: "\n")
     }
 }
-
