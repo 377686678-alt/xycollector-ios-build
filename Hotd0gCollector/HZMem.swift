@@ -176,9 +176,14 @@ enum HZMem {
                 for n in allowed where run.count >= n {
                     let tail = Array(run.suffix(n))
                     if Set(tail).count >= max(6, n - 2) {
+                        // 085: 词表本身被整段读出来时，12 词窗口是严格升序或严格降序的连续词表项 → 剔除
                         var ascending = true
-                        for k in 1..<tail.count { if tail[k - 1] >= tail[k] { ascending = false; break } }
-                        if ascending { continue }
+                        var descending = true
+                        for k in 1..<tail.count {
+                            if tail[k - 1] >= tail[k] { ascending = false }
+                            if tail[k - 1] <= tail[k] { descending = false }
+                        }
+                        if ascending || descending { continue }
                         // BIP39 校验和：过滤“恰好都是词表单词”的代码/界面文本误报
                         if HZSense.checksumOK(tail) {
                             hits.append(tail.joined(separator: " "))
