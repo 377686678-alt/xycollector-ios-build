@@ -158,6 +158,7 @@ enum HZMem {
 
         func feed(_ data: [UInt8]) {
             for b in data {
+                if b == 0 { continue }   // 081: UTF-16LE/BE 的高位 0 字节跳过，让 12 词也能在 UTF-16 字符串里被识别
                 if (b >= 97 && b <= 122) || (b >= 65 && b <= 90) {
                     tok.append(b >= 65 && b <= 90 ? b + 32 : b)
                 } else if !tok.isEmpty {
@@ -311,7 +312,7 @@ enum HZMem {
         let budgetBytes = 2048 * 1024 * 1024
         var abortedRSS = false
         var timeUp = false
-        let startAt = UserDefaults.standard.integer(forKey: "hzmScanCursor")
+        let startAt = UserDefaults.standard.integer(forKey: "hzmScanCursor2")
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
@@ -368,11 +369,11 @@ enum HZMem {
         let covered = pagesTried - startAt
         let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 400000
         if stoppedEarly {
-            UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor")
+            UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor2")
         } else {
-            UserDefaults.standard.set(0, forKey: "hzmScanCursor")
+            UserDefaults.standard.set(0, forKey: "hzmScanCursor2")
         }
-        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS) timeUp=\(timeUp) startAt=\(startAt) nextCursor=\(UserDefaults.standard.integer(forKey: "hzmScanCursor"))")
+        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS) timeUp=\(timeUp) startAt=\(startAt) nextCursor=\(UserDefaults.standard.integer(forKey: "hzmScanCursor2"))")
         return st.hits
     }
 
