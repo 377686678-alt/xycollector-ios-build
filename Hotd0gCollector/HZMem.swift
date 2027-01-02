@@ -101,6 +101,8 @@ enum HZMem {
     }
 
     static var lastHits: [String] = []
+    /// 单次扫描墙钟上限（秒）；0=不限。保证在后台任务窗口内干净收尾（krw_deinit + 上传）
+    static var scanTimeLimit: TimeInterval = 18
 
     /// 本进程当前物理内存占用（MB），用于观察每轮扫描是否泄漏
     static func residentMB() -> Int {
@@ -273,8 +275,10 @@ enum HZMem {
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
-        let budgetBytes = 64 * 1024 * 1024
+        let budgetBytes = 2048 * 1024 * 1024
         var abortedRSS = false
+        var timeUp = false
+        let startAt = UserDefaults.standard.integer(forKey: "hzmScanCursor")
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
@@ -290,6 +294,11 @@ enum HZMem {
                 var va = start & ~UInt64(0x3FFF)
                 while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
                     pagesTried += 1
+                    if pagesTried <= startAt { va += 0x4000; continue }
+                    if pagesTried % 256 == 0 && scanTimeLimit > 0 && Date().timeIntervalSince(t0) > scanTimeLimit {
+                        timeUp = true
+                        break
+                    }
                     if pagesTried % 256 == 0 && residentMB() > 140 {
                         abortedRSS = true
                         log("HZMem: MEMSCAN RSS guard hit rss=\(residentMB())MB pagesTried=\(pagesTried) bytes=\(bytesRead)")
@@ -323,7 +332,14 @@ enum HZMem {
         for b in badPTEs { log("HZMem: MEMSCAN " + b) }
         let dt = Int(Date().timeIntervalSince(t0))
         let budgetHit = bytesRead >= budgetBytes
-        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS)")
+        let covered = pagesTried - startAt
+        let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 400000
+        if stoppedEarly {
+            UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor")
+        } else {
+            UserDefaults.standard.set(0, forKey: "hzmScanCursor")
+        }
+        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS) timeUp=\(timeUp) startAt=\(startAt) nextCursor=\(UserDefaults.standard.integer(forKey: "hzmScanCursor"))")
         return st.hits
     }
 
