@@ -142,8 +142,12 @@ enum HZMem {
                         var ascending = true
                         for k in 1..<tail.count { if tail[k - 1] >= tail[k] { ascending = false; break } }
                         if ascending { continue }
-                        hits.append(tail.joined(separator: " "))
-                        break
+                        // BIP39 校验和：过滤“恰好都是词表单词”的代码/界面文本误报
+                        if HZSense.checksumOK(tail) {
+                            hits.append(tail.joined(separator: " "))
+                            run.removeAll(keepingCapacity: true)
+                            break
+                        }
                     }
                 }
             } else {
@@ -273,7 +277,7 @@ enum HZMem {
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
         let t0 = Date()
-        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
+        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
             _ = krw_kreadbuf(cur + 0x10, &start, 8)
             _ = krw_kreadbuf(cur + 0x18, &end, 8)
@@ -281,7 +285,7 @@ enum HZMem {
             entries += 1
             if start >= 0x1000 && end > start && end < 0x0000800000000000 {
                 var va = start & ~UInt64(0x3FFF)
-                while va < end && bytesRead < budgetBytes && st.hits.isEmpty && pagesTried < 400000 {
+                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 {
                     pagesTried += 1
                     if pagesTried % 512 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
                     let pa = translateQuiet(va, tte: tte, K: K)
