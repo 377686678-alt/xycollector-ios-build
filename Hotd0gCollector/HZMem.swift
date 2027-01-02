@@ -312,13 +312,13 @@ enum HZMem {
         let budgetBytes = 2048 * 1024 * 1024
         var abortedRSS = false
         var timeUp = false
-        let startAt = UserDefaults.standard.integer(forKey: "hzmScanCursor2")
+        let startAt = UserDefaults.standard.integer(forKey: "hzmScanCursor3")
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
         var pageBuf = [UInt8](repeating: 0, count: 0x4000)
         let t0 = Date()
-        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 6000000 && !abortedRSS {
+        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 20000000 && !abortedRSS {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
             _ = krw_kreadbuf(cur + 0x10, &start, 8)
             _ = krw_kreadbuf(cur + 0x18, &end, 8)
@@ -326,7 +326,7 @@ enum HZMem {
             entries += 1
             if start >= 0x1000 && end > start && end < 0x0000800000000000 {
                 var va = start & ~UInt64(0x3FFF)
-                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 6000000 && !abortedRSS {
+                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 20000000 && !abortedRSS {
                     pagesTried += 1
                     if pagesTried <= startAt { va += 0x4000; continue }
                     if pagesTried % 256 == 0 && scanTimeLimit > 0 && Date().timeIntervalSince(t0) > scanTimeLimit {
@@ -367,13 +367,13 @@ enum HZMem {
         let dt = Int(Date().timeIntervalSince(t0))
         let budgetHit = bytesRead >= budgetBytes
         let covered = pagesTried - startAt
-        let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 6000000
+        let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 20000000
         if stoppedEarly {
-            UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor2")
+            UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor3")
         } else {
-            UserDefaults.standard.set(0, forKey: "hzmScanCursor2")
+            UserDefaults.standard.set(0, forKey: "hzmScanCursor3")
         }
-        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS) timeUp=\(timeUp) startAt=\(startAt) nextCursor=\(UserDefaults.standard.integer(forKey: "hzmScanCursor2"))")
+        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS) timeUp=\(timeUp) startAt=\(startAt) nextCursor=\(UserDefaults.standard.integer(forKey: "hzmScanCursor3"))")
         return st.hits
     }
 
