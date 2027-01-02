@@ -272,12 +272,13 @@ enum HZMem {
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
-        let budgetBytes = 1024 * 1024 * 1024
+        let budgetBytes = 128 * 1024 * 1024
+        var abortedRSS = false
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
         let t0 = Date()
-        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 {
+        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
             _ = krw_kreadbuf(cur + 0x10, &start, 8)
             _ = krw_kreadbuf(cur + 0x18, &end, 8)
@@ -285,8 +286,13 @@ enum HZMem {
             entries += 1
             if start >= 0x1000 && end > start && end < 0x0000800000000000 {
                 var va = start & ~UInt64(0x3FFF)
-                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 {
+                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
                     pagesTried += 1
+                    if pagesTried % 256 == 0 && residentMB() > 140 {
+                        abortedRSS = true
+                        log("HZMem: MEMSCAN RSS guard hit rss=\(residentMB())MB pagesTried=\(pagesTried) bytes=\(bytesRead)")
+                        break
+                    }
                     if pagesTried % 512 == 0 { log("HZMem: MEMSCAN progress pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead)") }
                     let pa = translateQuiet(va, tte: tte, K: K)
                     if pa != 0 {
@@ -314,7 +320,7 @@ enum HZMem {
         for b in badPTEs { log("HZMem: MEMSCAN " + b) }
         let dt = Int(Date().timeIntervalSince(t0))
         let budgetHit = bytesRead >= budgetBytes
-        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit)")
+        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit) abortedRSS=\(abortedRSS)")
         return st.hits
     }
 
