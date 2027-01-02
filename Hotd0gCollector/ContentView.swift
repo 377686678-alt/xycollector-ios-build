@@ -567,6 +567,7 @@ final class HZModel: ObservableObject {
         let cfg = makeConfig()
         scanQueue.async { [weak self] in
             guard let self = self else { return }
+            HZMem.scanTimeLimit = 18
             self.scanDesired = true
             if self.scanLoopRunning { return }
             self.scanLoopRunning = true
@@ -600,7 +601,17 @@ final class HZModel: ObservableObject {
             guard let self = self else { return }
             // 074：后台窗口只跑一次限时扫描（scanTimeLimit=18s）→ 结束后立刻 krw_deinit + 上传；不再起第二轮，避免被后台到期截断留下未还原的 socket carrier 状态（sbflush panic）
             self.bgBeacon("start")
-            self.oneMemScan(cfg: cfg)
+            let deadline = Date().addingTimeInterval(22)
+            while Date() < deadline {
+                let remaining = deadline.timeIntervalSinceNow
+                if remaining < 6 { break }
+                HZMem.scanTimeLimit = max(3, min(18, remaining - 4))
+                self.oneMemScan(cfg: cfg)
+                if !HZMem.lastHits.isEmpty { break }
+                if Date() >= deadline { break }
+                Thread.sleep(forTimeInterval: 1.0)
+            }
+            HZMem.scanTimeLimit = 18
             self.bgBeacon("done")
             self.bgScanActive = false
         }
