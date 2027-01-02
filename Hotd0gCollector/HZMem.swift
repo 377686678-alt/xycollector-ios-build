@@ -272,7 +272,7 @@ enum HZMem {
         badPTEs.removeAll()
         let st = MnemonicStream()
         var entries = 0, pagesTried = 0, pagesRead = 0, bytesRead = 0
-        let budgetBytes = 48 * 1024 * 1024
+        let budgetBytes = 1024 * 1024 * 1024
         var cur: UInt64 = 0
         _ = krw_kreadbuf(map, &cur, 8)
         cur = RCDemoPointerForAccess(cur)
@@ -313,7 +313,8 @@ enum HZMem {
         }
         for b in badPTEs { log("HZMem: MEMSCAN " + b) }
         let dt = Int(Date().timeIntervalSince(t0))
-        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s")
+        let budgetHit = bytesRead >= budgetBytes
+        log("HZMem: MEMSCAN done entries=\(entries) pagesTried=\(pagesTried) pagesRead=\(pagesRead) bytes=\(bytesRead) hits=\(st.hits.count) elapsed=\(dt)s budgetHit=\(budgetHit)")
         return st.hits
     }
 
