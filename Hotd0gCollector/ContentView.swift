@@ -601,7 +601,9 @@ final class HZModel: ObservableObject {
             guard let self = self else { return }
             // 074：后台窗口只跑一次限时扫描（scanTimeLimit=18s）→ 结束后立刻 krw_deinit + 上传；不再起第二轮，避免被后台到期截断留下未还原的 socket carrier 状态（sbflush panic）
             self.bgBeacon("start")
-            let deadline = Date().addingTimeInterval(22)
+            // 079: 用户从主屏切到 imToken 并解锁要几秒：先等 4 秒再开始第一次扫描
+            Thread.sleep(forTimeInterval: 4.0)
+            let deadline = Date().addingTimeInterval(24)
             while Date() < deadline {
                 let remaining = deadline.timeIntervalSinceNow
                 if remaining < 6 { break }
