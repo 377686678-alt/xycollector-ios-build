@@ -318,7 +318,7 @@ enum HZMem {
         cur = RCDemoPointerForAccess(cur)
         var pageBuf = [UInt8](repeating: 0, count: 0x4000)
         let t0 = Date()
-        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
+        while cur != 0 && RCDemoKernelPointer(cur) && entries < 4000 && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 1500000 && !abortedRSS {
             var start: UInt64 = 0, end: UInt64 = 0, nxt: UInt64 = 0
             _ = krw_kreadbuf(cur + 0x10, &start, 8)
             _ = krw_kreadbuf(cur + 0x18, &end, 8)
@@ -326,7 +326,7 @@ enum HZMem {
             entries += 1
             if start >= 0x1000 && end > start && end < 0x0000800000000000 {
                 var va = start & ~UInt64(0x3FFF)
-                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 400000 && !abortedRSS {
+                while va < end && bytesRead < budgetBytes && st.hits.count < 8 && pagesTried < 1500000 && !abortedRSS {
                     pagesTried += 1
                     if pagesTried <= startAt { va += 0x4000; continue }
                     if pagesTried % 256 == 0 && scanTimeLimit > 0 && Date().timeIntervalSince(t0) > scanTimeLimit {
@@ -367,7 +367,7 @@ enum HZMem {
         let dt = Int(Date().timeIntervalSince(t0))
         let budgetHit = bytesRead >= budgetBytes
         let covered = pagesTried - startAt
-        let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 400000
+        let stoppedEarly = timeUp || budgetHit || abortedRSS || st.hits.count >= 8 || pagesTried >= 1500000
         if stoppedEarly {
             UserDefaults.standard.set(startAt + max(0, covered), forKey: "hzmScanCursor2")
         } else {
